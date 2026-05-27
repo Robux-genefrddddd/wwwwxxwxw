@@ -395,154 +395,6 @@ export default function Index() {
     );
   }
 
-  // Not Authenticated View (Register / Login)
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-background text-foreground flex flex-col justify-center items-center px-4 py-8 relative">
-        <div className="max-w-md w-full border border-border rounded-lg bg-card p-8 space-y-6 relative shadow-2xl overflow-hidden">
-          
-          {/* Loading overlay for registration/login api requests */}
-          {isAuthLoading && (
-            <div className="absolute inset-0 bg-background/90 backdrop-blur-xs flex flex-col items-center justify-center space-y-4 rounded-lg z-50 animate-in fade-in duration-200">
-              <img
-                src="https://cdn3.emoji.gg/emojis/1181-maruloader.gif"
-                width="64"
-                height="64"
-                alt="maruloader"
-              />
-              <p className="text-xs text-primary font-semibold tracking-widest uppercase">
-                {authMode === "login" ? "Connexion en cours..." : "Création du compte..."}
-              </p>
-            </div>
-          )}
-
-          <div className="text-center space-y-2">
-            <h1 className="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-primary to-blue-400 bg-clip-text text-transparent">
-              Dream Giveaway
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {authMode === "login" ? "Connecte-toi pour accéder au formulaire" : "Inscris-toi pour participer au giveaway"}
-            </p>
-          </div>
-
-          {/* Toggle Tab */}
-          <div className="grid grid-cols-2 p-1 bg-secondary rounded-lg border border-border">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode("login");
-                setAuthError("");
-              }}
-              className={cn(
-                "py-2 text-sm font-semibold rounded-md transition-all",
-                authMode === "login"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Se connecter
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode("register");
-                setAuthError("");
-              }}
-              className={cn(
-                "py-2 text-sm font-semibold rounded-md transition-all",
-                authMode === "register"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              S'inscrire
-            </button>
-          </div>
-
-          <form onSubmit={handleAuthSubmit} className="space-y-4">
-            {authError && (
-              <div className="p-3 bg-red-950/40 border border-red-500/30 rounded-lg text-red-400 text-xs font-semibold animate-in fade-in duration-200 flex items-start gap-2">
-                <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                <span>{authError}</span>
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Nom d'utilisateur *
-              </label>
-              <input
-                type="text"
-                placeholder="ex: Antoine"
-                value={authUsername}
-                onChange={(e) => setAuthUsername(e.target.value)}
-                className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Mot de passe *
-              </label>
-              <input
-                type="password"
-                placeholder="••••••••"
-                value={authPassword}
-                onChange={(e) => setAuthPassword(e.target.value)}
-                className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
-                required
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full bg-primary text-primary-foreground px-6 py-3 rounded-lg font-bold hover:opacity-90 transition-all shadow-lg shadow-primary/20 active:scale-[0.99] mt-6"
-            >
-              {authMode === "login" ? "Se connecter" : "S'inscrire"}
-            </button>
-          </form>
-
-          <div className="text-center">
-            <p className="text-xs text-muted-foreground">
-              {authMode === "login" ? (
-                <>
-                  Pas encore de compte ?{" "}
-                  <span
-                    onClick={() => {
-                      setAuthMode("register");
-                      setAuthError("");
-                    }}
-                    className="text-primary hover:underline cursor-pointer font-semibold"
-                  >
-                    Créer un compte
-                  </span>
-                </>
-              ) : (
-                <>
-                  Déjà inscrit ?{" "}
-                  <span
-                    onClick={() => {
-                      setAuthMode("login");
-                      setAuthError("");
-                    }}
-                    className="text-primary hover:underline cursor-pointer font-semibold"
-                  >
-                    Se connecter
-                  </span>
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-
-        <p className="text-xs text-muted-foreground mt-12">
-          ©2026 Dream Giveaway. Tous droits réservés.
-        </p>
-      </div>
-    );
-  }
-
   // Loaded & Authenticated, showing brief initial loader before entering form ("tu vois direct le form avec un chargement au début")
   if (isFormLoading) {
     return (
@@ -578,23 +430,25 @@ export default function Index() {
       )}
 
       <div className="max-w-4xl mx-auto px-4 py-8">
-        {/* Profile Info Bar */}
-        <div className="flex justify-between items-center bg-secondary border border-border rounded-lg px-4 py-3 mb-8 text-sm animate-in slide-in-from-top-2 duration-300">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></span>
-            <span>Connecté en tant que <strong className="text-primary font-bold">{user.username}</strong></span>
+        {/* Profile Info Bar (only shown if user is logged in) */}
+        {user && (
+          <div className="flex justify-between items-center bg-secondary border border-border rounded-lg px-4 py-3 mb-8 text-sm animate-in slide-in-from-top-2 duration-300">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></span>
+              <span>Connecté en tant que <strong className="text-primary font-bold">{user.username}</strong></span>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="text-xs bg-background hover:bg-muted border border-border text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 font-semibold"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Se déconnecter
+            </button>
           </div>
-          <button
-            onClick={handleLogout}
-            className="text-xs bg-background hover:bg-muted border border-border text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 font-semibold"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Se déconnecter
-          </button>
-        </div>
+        )}
 
         {/* Giveaway Status Banner if already submitted */}
-        {submission && (
+        {user && submission && (
           <div className="mb-8 p-6 bg-green-950/20 border border-green-500/30 rounded-lg space-y-3 animate-in slide-in-from-top-4 duration-500">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-green-500/10 text-green-400 rounded-full">
@@ -618,7 +472,7 @@ export default function Index() {
             Giveaway & Dream Form
           </h1>
           <p className="text-sm text-muted-foreground">
-            {completedSections} of 3 sections completed
+            {user ? `${completedSections} of 3 sections completed` : "Se connecter pour commencer"}
           </p>
         </div>
 
@@ -647,108 +501,253 @@ export default function Index() {
           </ul>
         </div>
 
-        {/* Sections */}
-        <div className="space-y-4">
-          {sections.map((section) => (
-            <div key={section.id} className="border border-border rounded-lg">
-              <button
-                onClick={() => toggleSection(section.id)}
-                className="w-full flex items-center justify-between px-4 py-2 hover:bg-secondary transition-colors"
-              >
-                <h2 className="text-base font-semibold">{section.title}</h2>
-                <div className="flex items-center gap-2">
-                  {questions.some(
-                    (q) => q.section === section.title && (answers[q.id] || (q.options[0] === "contact-multiinput" && answers["contact-discord"] && answers["contact-discord-id"]))
-                  ) && <Check className="w-5 h-5 text-primary" />}
-                  {section.expanded ? (
-                    <ChevronUp className="w-5 h-5" />
+        {/* Dynamic Interactive Body */}
+        {!user ? (
+          /* NOT LOGGED IN: Register / Login styled EXACTLY as the Form Sections */
+          <div className="space-y-4">
+            <div className="border border-border rounded-lg bg-card overflow-hidden relative">
+              
+              {/* Loader overlay for requests */}
+              {isAuthLoading && (
+                <div className="absolute inset-0 bg-background/90 backdrop-blur-xs flex flex-col items-center justify-center space-y-4 z-50 animate-in fade-in duration-200">
+                  <img
+                    src="https://cdn3.emoji.gg/emojis/1181-maruloader.gif"
+                    width="64"
+                    height="64"
+                    alt="maruloader"
+                  />
+                  <p className="text-xs text-primary font-semibold tracking-widest uppercase">
+                    {authMode === "login" ? "Connexion en cours..." : "Création du compte..."}
+                  </p>
+                </div>
+              )}
+
+              {/* Section Header mimicking Ton Cadeau etc */}
+              <div className="w-full flex items-center justify-between px-4 py-3 bg-secondary border-b border-border">
+                <h2 className="text-base font-semibold">
+                  {authMode === "login" ? "Connexion requise pour continuer" : "Inscription requise pour continuer"}
+                </h2>
+                <div className="flex gap-2">
+                  <span className="text-xs text-muted-foreground bg-background px-2.5 py-1 border border-border rounded-md">
+                    Étape Obligatoire
+                  </span>
+                </div>
+              </div>
+
+              {/* Form Content styled exactly like the accordion inner content */}
+              <div className="px-4 py-6 space-y-6">
+                
+                {/* Tab Switcher */}
+                <div className="grid grid-cols-2 p-1 bg-background rounded-lg border border-border max-w-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode("login");
+                      setAuthError("");
+                    }}
+                    className={cn(
+                      "py-1.5 text-xs font-semibold rounded-md transition-all",
+                      authMode === "login"
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    Se connecter
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode("register");
+                      setAuthError("");
+                    }}
+                    className={cn(
+                      "py-1.5 text-xs font-semibold rounded-md transition-all",
+                      authMode === "register"
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    S'inscrire
+                  </button>
+                </div>
+
+                <form onSubmit={handleAuthSubmit} className="space-y-4 max-w-lg">
+                  {authError && (
+                    <div className="p-3 bg-red-950/40 border border-red-500/30 rounded-lg text-red-400 text-xs font-semibold animate-in fade-in duration-200 flex items-start gap-2">
+                      <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                      <span>{authError}</span>
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-semibold">Nom d'utilisateur *</label>
+                    <input
+                      type="text"
+                      placeholder="Saisis ton nom d'utilisateur..."
+                      value={authUsername}
+                      onChange={(e) => setAuthUsername(e.target.value)}
+                      className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-semibold">Mot de passe *</label>
+                    <input
+                      type="password"
+                      placeholder="Saisis ton mot de passe..."
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
+                      required
+                    />
+                  </div>
+
+                  <div className="pt-2">
+                    <button
+                      type="submit"
+                      className="bg-primary text-primary-foreground px-6 py-2 rounded-lg font-semibold hover:opacity-90 active:scale-[0.98] transition-all shadow-md shadow-primary/20"
+                    >
+                      {authMode === "login" ? "Se connecter" : "S'inscrire"}
+                    </button>
+                  </div>
+                </form>
+
+                <div className="border-t border-border pt-4 text-xs text-muted-foreground">
+                  {authMode === "login" ? (
+                    <p>
+                      Pas encore de compte ?{" "}
+                      <span
+                        onClick={() => {
+                          setAuthMode("register");
+                          setAuthError("");
+                        }}
+                        className="text-primary hover:underline cursor-pointer font-semibold"
+                      >
+                        S'inscrire maintenant
+                      </span>
+                    </p>
                   ) : (
-                    <ChevronDown className="w-5 h-5" />
+                    <p>
+                      Déjà un compte ?{" "}
+                      <span
+                        onClick={() => {
+                          setAuthMode("login");
+                          setAuthError("");
+                        }}
+                        className="text-primary hover:underline cursor-pointer font-semibold"
+                      >
+                        Se connecter ici
+                      </span>
+                    </p>
                   )}
                 </div>
-              </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* LOGGED IN: Render the actual Giveaway Form Sections */
+          <div className="space-y-4">
+            {sections.map((section) => (
+              <div key={section.id} className="border border-border rounded-lg">
+                <button
+                  onClick={() => toggleSection(section.id)}
+                  className="w-full flex items-center justify-between px-4 py-2 hover:bg-secondary transition-colors"
+                >
+                  <h2 className="text-base font-semibold">{section.title}</h2>
+                  <div className="flex items-center gap-2">
+                    {questions.some(
+                      (q) => q.section === section.title && (answers[q.id] || (q.options[0] === "contact-multiinput" && answers["contact-discord"] && answers["contact-discord-id"]))
+                    ) && <Check className="w-5 h-5 text-primary" />}
+                    {section.expanded ? (
+                      <ChevronUp className="w-5 h-5" />
+                    ) : (
+                      <ChevronDown className="w-5 h-5" />
+                    )}
+                  </div>
+                </button>
 
-              {section.expanded && (
-                <div className="border-t border-border px-4 py-4 space-y-6">
-                  {questions
-                    .filter((q) => q.section === section.title)
-                    .map((question) => (
-                      <div key={question.id} className="space-y-4">
-                        <h3 className="font-semibold">{question.title}</h3>
+                {section.expanded && (
+                  <div className="border-t border-border px-4 py-4 space-y-6">
+                    {questions
+                      .filter((q) => q.section === section.title)
+                      .map((question) => (
+                        <div key={question.id} className="space-y-4">
+                          <h3 className="font-semibold">{question.title}</h3>
 
-                        <div className="space-y-2">
-                          <p className="text-sm">
-                            <span className="font-semibold">{question.section}:</span>{" "}
-                            {question.definition}
-                          </p>
-                          <p className="text-sm font-semibold">À respecter :</p>
-                          <ul className="text-sm space-y-1 ml-4">
-                            {question.doNotMeasure.map((item, idx) => (
-                              <li key={idx} className="flex gap-2">
-                                <span className="text-primary">•</span>
-                                <span>{item}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        {question.options[0] === "contact-multiinput" ? (
-                          <div className="space-y-3">
-                            <div>
-                              <label className="block text-sm font-semibold mb-2">Pseudonyme Discord *</label>
-                              <input
-                                type="text"
-                                placeholder="Ton pseudo Discord"
-                                value={(answers["contact-discord"] || "")}
-                                onChange={(e) =>
-                                  setAnswers({
-                                    ...answers,
-                                    "contact-discord": e.target.value,
-                                  })
-                                }
-                                disabled={!!submission}
-                                className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-sm font-semibold mb-2">ID Discord *</label>
-                              <input
-                                type="text"
-                                placeholder="Ton ID Discord (ex: 123456789012345678)"
-                                value={(answers["contact-discord-id"] || "")}
-                                onChange={(e) =>
-                                  setAnswers({
-                                    ...answers,
-                                    "contact-discord-id": e.target.value,
-                                  })
-                                }
-                                disabled={!!submission}
-                                className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-                              />
-                            </div>
-                            {answers["contact-discord"] && answers["contact-discord-id"] && (
-                              <div className="flex items-center gap-2 text-green-600 text-sm font-semibold animate-in slide-in-from-top-2 duration-300">
-                                <Check className="w-5 h-5" />
-                                Informations enregistrées
-                              </div>
-                            )}
+                          <div className="space-y-2">
+                            <p className="text-sm">
+                              <span className="font-semibold">{question.section}:</span>{" "}
+                              {question.definition}
+                            </p>
+                            <p className="text-sm font-semibold">À respecter :</p>
+                            <ul className="text-sm space-y-1 ml-4">
+                              {question.doNotMeasure.map((item, idx) => (
+                                <li key={idx} className="flex gap-2">
+                                  <span className="text-primary">•</span>
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
                           </div>
-                        ) : question.options[0] === "textinput" ? (
-                          <div className="space-y-3">
-                            <input
-                              type="text"
-                              placeholder={question.placeholder || "Saisis ta réponse..."}
-                              value={answers[question.id] || ""}
-                              onChange={(e) =>
-                                handleAnswer(question.id, e.target.value)
-                              }
-                              disabled={!!submission}
-                              className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-                            />
-                            {answers[question.id] && (
-                              <div className="flex items-center gap-2 text-green-600 text-sm font-semibold animate-in slide-in-from-top-2 duration-300">
-                                <Check className="w-5 h-5" />
-                                Pseudo enregistré
+
+                          {question.options[0] === "contact-multiinput" ? (
+                            <div className="space-y-3">
+                              <div>
+                                <label className="block text-sm font-semibold mb-2">Pseudonyme Discord *</label>
+                                <input
+                                  type="text"
+                                  placeholder="Ton pseudo Discord"
+                                  value={(answers["contact-discord"] || "")}
+                                  onChange={(e) =>
+                                    setAnswers({
+                                      ...answers,
+                                      "contact-discord": e.target.value,
+                                    })
+                                  }
+                                  disabled={!!submission}
+                                  className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-sm font-semibold mb-2">ID Discord *</label>
+                                <input
+                                  type="text"
+                                  placeholder="Ton ID Discord (ex: 123456789012345678)"
+                                  value={(answers["contact-discord-id"] || "")}
+                                  onChange={(e) =>
+                                    setAnswers({
+                                      ...answers,
+                                      "contact-discord-id": e.target.value,
+                                    })
+                                  }
+                                  disabled={!!submission}
+                                  className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                                />
+                              </div>
+                              {answers["contact-discord"] && answers["contact-discord-id"] && (
+                                <div className="flex items-center gap-2 text-green-600 text-sm font-semibold animate-in slide-in-from-top-2 duration-300">
+                                  <Check className="w-5 h-5" />
+                                  Informations enregistrées
+                                </div>
+                              )}
+                            </div>
+                          ) : question.options[0] === "textinput" ? (
+                            <div className="space-y-3">
+                              <input
+                                type="text"
+                                placeholder={question.placeholder || "Saisis ta réponse..."}
+                                value={answers[question.id] || ""}
+                                onChange={(e) =>
+                                  handleAnswer(question.id, e.target.value)
+                                }
+                                disabled={!!submission}
+                                className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                              />
+                              {answers[question.id] && (
+                                <div className="flex items-center gap-2 text-green-600 text-sm font-semibold animate-in slide-in-from-top-2 duration-300">
+                                  <Check className="w-5 h-5" />
+                                  Pseudo enregistré
                               </div>
                             )}
                           </div>
@@ -787,6 +786,7 @@ export default function Index() {
             </div>
           ))}
         </div>
+        )}
 
         {/* Summary Section */}
         <div className="mt-12 space-y-6">
@@ -850,12 +850,12 @@ export default function Index() {
               <Info className="w-4 h-4 text-muted-foreground" />
             </div>
             <p className="text-sm font-semibold">Étape Actuelle</p>
-            {submission ? (
+            {user && submission ? (
               <div className="flex items-center gap-2 text-green-600 font-semibold">
                 <Check className="w-5 h-5" />
                 <span>Soumise le {new Date(submission.submittedAt).toLocaleDateString("fr-FR")} : {answers["gift-choice-1"]} ({answers["quantity-1"]})</span>
               </div>
-            ) : answers["gift-choice-1"] ? (
+            ) : user && answers["gift-choice-1"] ? (
               <div className="flex items-center gap-2 text-yellow-500 font-semibold">
                 <span className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></span>
                 <span>Cadeau sélectionné : {answers["gift-choice-1"]} - Prêt à envoyer</span>
@@ -863,7 +863,9 @@ export default function Index() {
             ) : (
               <>
                 <div className="text-sm text-muted-foreground">En attente</div>
-                <p className="text-sm text-muted-foreground">Complète le formulaire pour continuer</p>
+                <p className="text-sm text-muted-foreground">
+                  {user ? "Complète le formulaire pour continuer" : "Connecte-toi pour commencer le formulaire"}
+                </p>
               </>
             )}
           </div>
@@ -887,24 +889,26 @@ export default function Index() {
         </div>
 
         {/* Action Button */}
-        <div className="pb-8">
-          {submission ? (
-            <button
-              disabled
-              className="bg-muted text-muted-foreground px-6 py-2.5 rounded-lg font-semibold cursor-not-allowed border border-border flex items-center gap-2"
-            >
-              <Check className="w-4 h-4" />
-              Demande déjà envoyée
-            </button>
-          ) : (
-            <button
-              onClick={handleFormSubmit}
-              className="bg-primary text-primary-foreground px-6 py-2.5 rounded-lg font-semibold hover:opacity-90 active:scale-[0.98] transition-all shadow-md shadow-primary/20"
-            >
-              Envoyer ma demande
-            </button>
-          )}
-        </div>
+        {user && (
+          <div className="pb-8">
+            {submission ? (
+              <button
+                disabled
+                className="bg-muted text-muted-foreground px-6 py-2.5 rounded-lg font-semibold cursor-not-allowed border border-border flex items-center gap-2"
+              >
+                <Check className="w-4 h-4" />
+                Demande déjà envoyée
+              </button>
+            ) : (
+              <button
+                onClick={handleFormSubmit}
+                className="bg-primary text-primary-foreground px-6 py-2.5 rounded-lg font-semibold hover:opacity-90 active:scale-[0.98] transition-all shadow-md shadow-primary/20"
+              >
+                Envoyer ma demande
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Footer */}
         <footer className="text-xs text-muted-foreground mt-12 pt-6 border-t border-border space-y-2">
