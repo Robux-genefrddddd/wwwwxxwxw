@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { ChevronDown, ChevronUp, Info, Check } from "lucide-react";
+import { useState, useEffect } from "react";
+import { ChevronDown, ChevronUp, Info, Check, LogOut, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 interface Section {
   id: string;
@@ -105,7 +106,29 @@ const getQuestions = (answers: Record<string, string>): Question[] => {
 };
 
 export default function Index() {
-  const [completedSections, setCompletedSections] = useState(0);
+  const { toast } = useToast();
+
+  // Authentication State
+  const [token, setToken] = useState<string | null>(localStorage.getItem("token"));
+  const [user, setUser] = useState<{ username: string } | null>(null);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [authUsername, setAuthUsername] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+
+  // Loading States
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [isFormLoading, setIsFormLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Giveaway Submission State
+  const [submission, setSubmission] = useState<{
+    answers: Record<string, string>;
+    submittedAt: string;
+    status: string;
+  } | null>(null);
+
+  // Form State
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [sections, setSections] = useState<Section[]>([
     { id: "gift", title: "Ton Cadeau", expanded: true },
@@ -115,11 +138,222 @@ export default function Index() {
 
   const questions = getQuestions(answers);
 
+  // Auto-verify session on mount
+  useEffect(() => {
+    const checkAuth = async () => {
+      const storedToken = localStorage.getItem("token");
+      if (!storedToken) {
+        setIsAuthLoading(false);
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/auth/me", {
+          headers: {
+            "Authorization": `Bearer ${storedToken}`,
+          },
+        });
+        const data = await res.json();
+        if (data.success) {
+          setUser(data.user);
+          setToken(storedToken);
+
+          // Beautiful load transition
+          setIsFormLoading(true);
+
+          // Fetch previous submission if any
+          const subRes = await fetch("/api/auth/submission", {
+            headers: {
+              "Authorization": `Bearer ${storedToken}`,
+            },
+          });
+          const subData = await subRes.json();
+          if (subData.success && subData.submission) {
+            setSubmission(subData.submission);
+            setAnswers(subData.submission.answers);
+          }
+
+          setTimeout(() => {
+            setIsFormLoading(false);
+          }, 1200);
+        } else {
+          // Token expired or invalid
+          localStorage.removeItem("token");
+          setToken(null);
+        }
+      } catch (err) {
+        console.error("Session check failed", err);
+      } finally {
+        setIsAuthLoading(false);
+      }
+    };
+
+    checkAuth();
+  }, []);
+
+  // Handle register / login submission
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!authUsername.trim() || !authPassword) {
+      setAuthError("Tous les champs sont obligatoires.");
+      return;
+    }
+
+    setAuthError("");
+    setIsAuthLoading(true);
+
+    const url = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
+
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          username: authUsername,
+          password: authPassword,
+        }),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        localStorage.setItem("token", data.token);
+        setToken(data.token);
+        setUser(data.user);
+
+        toast({
+          title: authMode === "login" ? "Connexion réussie !" : "Compte créé avec succès !",
+          description: `Ravi de te revoir, ${data.user.username} !`,
+        });
+
+        // Trigger loading transition screen
+        setIsFormLoading(true);
+
+        // Reset auth fields
+        setAuthUsername("");
+        setAuthPassword("");
+
+        // Fetch user submission
+        const subRes = await fetch("/api/auth/submission", {
+          headers: {
+            "Authorization": `Bearer ${data.token}`,
+          },
+        });
+        const subData = await subRes.json();
+        if (subData.success && subData.submission) {
+          setSubmission(subData.submission);
+          setAnswers(subData.submission.answers);
+        } else {
+          setSubmission(null);
+          setAnswers({});
+        }
+
+        setTimeout(() => {
+          setIsFormLoading(false);
+        }, 1200);
+      } else {
+        setAuthError(data.message || "Une erreur est survenue.");
+      }
+    } catch (err) {
+      console.error(err);
+      setAuthError("Erreur de connexion avec le serveur.");
+    } finally {
+      setIsAuthLoading(false);
+    }
+  };
+
+  // Handle logout
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    setToken(null);
+    setUser(null);
+    setSubmission(null);
+    setAnswers({});
+    toast({
+      title: "Déconnexion",
+      description: "À bientôt !",
+    });
+  };
+
+  // Handle answering questions
   const handleAnswer = (questionId: string, value: string) => {
-    const oldValue = answers[questionId];
+    if (submission) return; // Prevent edits if already submitted
     setAnswers({ ...answers, [questionId]: value });
-    if (value && !oldValue) {
-      setCompletedSections((prev) => prev + 1);
+  };
+
+  // Handle submitting the giveaway
+  const handleFormSubmit = async () => {
+    if (submission) return;
+
+    // Validate inputs
+    const giftChoice = answers["gift-choice-1"];
+    const quantity = answers["quantity-1"];
+    const discordPseudo = answers["contact-discord"];
+    const discordId = answers["contact-discord-id"];
+
+    if (!giftChoice) {
+      toast({
+        variant: "destructive",
+        title: "Formulaire incomplet",
+        description: "Veuillez sélectionner un cadeau dans la section 'Ton Cadeau'.",
+      });
+      return;
+    }
+
+    if (!quantity) {
+      toast({
+        variant: "destructive",
+        title: "Formulaire incomplet",
+        description: "Veuillez choisir le montant ou le type dans la section 'Quantité & Plateforme'.",
+      });
+      return;
+    }
+
+    if (!discordPseudo || !discordPseudo.trim() || !discordId || !discordId.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Formulaire incomplet",
+        description: "Veuillez compléter vos informations Discord dans la section 'Informations de Contact'.",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const res = await fetch("/api/auth/submission", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({ answers }),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        setSubmission(data.submission);
+        toast({
+          title: "Demande envoyée !",
+          description: "Ta participation au giveaway a bien été enregistrée.",
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Erreur",
+          description: data.message || "Impossible d'envoyer la demande.",
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Erreur de connexion avec le serveur.",
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -133,9 +367,251 @@ export default function Index() {
     );
   };
 
+  // Dynamically calculate completed sections
+  const getCompletedCount = () => {
+    let count = 0;
+    if (answers["gift-choice-1"]) count++;
+    if (answers["quantity-1"]) count++;
+    if (answers["contact-discord"] && answers["contact-discord-id"]) count++;
+    return count;
+  };
+
+  const completedSections = getCompletedCount();
+
+  // Loading Session State (Initial Page Load)
+  if (isAuthLoading && !user) {
+    return (
+      <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center space-y-4">
+        <img
+          src="https://cdn3.emoji.gg/emojis/1181-maruloader.gif"
+          width="64"
+          height="64"
+          alt="maruloader"
+        />
+        <p className="text-xs text-muted-foreground font-semibold tracking-widest uppercase">
+          Vérification de la session...
+        </p>
+      </div>
+    );
+  }
+
+  // Not Authenticated View (Register / Login)
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-background text-foreground flex flex-col justify-center items-center px-4 py-8 relative">
+        <div className="max-w-md w-full border border-border rounded-lg bg-card p-8 space-y-6 relative shadow-2xl overflow-hidden">
+          
+          {/* Loading overlay for registration/login api requests */}
+          {isAuthLoading && (
+            <div className="absolute inset-0 bg-background/90 backdrop-blur-xs flex flex-col items-center justify-center space-y-4 rounded-lg z-50 animate-in fade-in duration-200">
+              <img
+                src="https://cdn3.emoji.gg/emojis/1181-maruloader.gif"
+                width="64"
+                height="64"
+                alt="maruloader"
+              />
+              <p className="text-xs text-primary font-semibold tracking-widest uppercase">
+                {authMode === "login" ? "Connexion en cours..." : "Création du compte..."}
+              </p>
+            </div>
+          )}
+
+          <div className="text-center space-y-2">
+            <h1 className="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-primary to-blue-400 bg-clip-text text-transparent">
+              Dream Giveaway
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {authMode === "login" ? "Connecte-toi pour accéder au formulaire" : "Inscris-toi pour participer au giveaway"}
+            </p>
+          </div>
+
+          {/* Toggle Tab */}
+          <div className="grid grid-cols-2 p-1 bg-secondary rounded-lg border border-border">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode("login");
+                setAuthError("");
+              }}
+              className={cn(
+                "py-2 text-sm font-semibold rounded-md transition-all",
+                authMode === "login"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Se connecter
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode("register");
+                setAuthError("");
+              }}
+              className={cn(
+                "py-2 text-sm font-semibold rounded-md transition-all",
+                authMode === "register"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              S'inscrire
+            </button>
+          </div>
+
+          <form onSubmit={handleAuthSubmit} className="space-y-4">
+            {authError && (
+              <div className="p-3 bg-red-950/40 border border-red-500/30 rounded-lg text-red-400 text-xs font-semibold animate-in fade-in duration-200 flex items-start gap-2">
+                <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                <span>{authError}</span>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Nom d'utilisateur *
+              </label>
+              <input
+                type="text"
+                placeholder="ex: Antoine"
+                value={authUsername}
+                onChange={(e) => setAuthUsername(e.target.value)}
+                className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Mot de passe *
+              </label>
+              <input
+                type="password"
+                placeholder="••••••••"
+                value={authPassword}
+                onChange={(e) => setAuthPassword(e.target.value)}
+                className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-primary text-primary-foreground px-6 py-3 rounded-lg font-bold hover:opacity-90 transition-all shadow-lg shadow-primary/20 active:scale-[0.99] mt-6"
+            >
+              {authMode === "login" ? "Se connecter" : "S'inscrire"}
+            </button>
+          </form>
+
+          <div className="text-center">
+            <p className="text-xs text-muted-foreground">
+              {authMode === "login" ? (
+                <>
+                  Pas encore de compte ?{" "}
+                  <span
+                    onClick={() => {
+                      setAuthMode("register");
+                      setAuthError("");
+                    }}
+                    className="text-primary hover:underline cursor-pointer font-semibold"
+                  >
+                    Créer un compte
+                  </span>
+                </>
+              ) : (
+                <>
+                  Déjà inscrit ?{" "}
+                  <span
+                    onClick={() => {
+                      setAuthMode("login");
+                      setAuthError("");
+                    }}
+                    className="text-primary hover:underline cursor-pointer font-semibold"
+                  >
+                    Se connecter
+                  </span>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <p className="text-xs text-muted-foreground mt-12">
+          ©2026 Dream Giveaway. Tous droits réservés.
+        </p>
+      </div>
+    );
+  }
+
+  // Loaded & Authenticated, showing brief initial loader before entering form ("tu vois direct le form avec un chargement au début")
+  if (isFormLoading) {
+    return (
+      <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center space-y-4">
+        <img
+          src="https://cdn3.emoji.gg/emojis/1181-maruloader.gif"
+          width="64"
+          height="64"
+          alt="maruloader"
+        />
+        <p className="text-xs text-primary font-semibold tracking-widest uppercase animate-pulse">
+          Chargement du formulaire...
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {/* Translucent loading overlay during submission */}
+      {isSubmitting && (
+        <div className="fixed inset-0 bg-background/85 backdrop-blur-xs flex flex-col items-center justify-center space-y-4 z-50 animate-in fade-in duration-200">
+          <img
+            src="https://cdn3.emoji.gg/emojis/1181-maruloader.gif"
+            width="64"
+            height="64"
+            alt="maruloader"
+          />
+          <p className="text-xs text-primary font-semibold tracking-widest uppercase animate-pulse">
+            Envoi de ta demande...
+          </p>
+        </div>
+      )}
+
       <div className="max-w-4xl mx-auto px-4 py-8">
+        {/* Profile Info Bar */}
+        <div className="flex justify-between items-center bg-secondary border border-border rounded-lg px-4 py-3 mb-8 text-sm animate-in slide-in-from-top-2 duration-300">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></span>
+            <span>Connecté en tant que <strong className="text-primary font-bold">{user.username}</strong></span>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="text-xs bg-background hover:bg-muted border border-border text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 font-semibold"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Se déconnecter
+          </button>
+        </div>
+
+        {/* Giveaway Status Banner if already submitted */}
+        {submission && (
+          <div className="mb-8 p-6 bg-green-950/20 border border-green-500/30 rounded-lg space-y-3 animate-in slide-in-from-top-4 duration-500">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-green-500/10 text-green-400 rounded-full">
+                <Check className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-green-400">Demande Enregistrée !</h3>
+                <p className="text-sm text-green-500/80">Ta participation a bien été reçue et est en cours de validation.</p>
+              </div>
+            </div>
+            <div className="text-xs text-muted-foreground border-t border-green-500/10 pt-3 flex flex-wrap gap-x-6 gap-y-1">
+              <span>Soumis le : {new Date(submission.submittedAt).toLocaleDateString("fr-FR", { hour: '2-digit', minute: '2-digit' })}</span>
+              <span>Statut : <span className="font-bold text-yellow-500">{submission.status}</span></span>
+            </div>
+          </div>
+        )}
+
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-4xl font-bold mb-2">
@@ -182,7 +658,7 @@ export default function Index() {
                 <h2 className="text-base font-semibold">{section.title}</h2>
                 <div className="flex items-center gap-2">
                   {questions.some(
-                    (q) => q.section === section.title && answers[q.id]
+                    (q) => q.section === section.title && (answers[q.id] || (q.options[0] === "contact-multiinput" && answers["contact-discord"] && answers["contact-discord-id"]))
                   ) && <Check className="w-5 h-5 text-primary" />}
                   {section.expanded ? (
                     <ChevronUp className="w-5 h-5" />
@@ -230,7 +706,8 @@ export default function Index() {
                                     "contact-discord": e.target.value,
                                   })
                                 }
-                                className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
+                                disabled={!!submission}
+                                className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                               />
                             </div>
                             <div>
@@ -245,7 +722,8 @@ export default function Index() {
                                     "contact-discord-id": e.target.value,
                                   })
                                 }
-                                className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
+                                disabled={!!submission}
+                                className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                               />
                             </div>
                             {answers["contact-discord"] && answers["contact-discord-id"] && (
@@ -264,7 +742,8 @@ export default function Index() {
                               onChange={(e) =>
                                 handleAnswer(question.id, e.target.value)
                               }
-                              className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
+                              disabled={!!submission}
+                              className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                             />
                             {answers[question.id] && (
                               <div className="flex items-center gap-2 text-green-600 text-sm font-semibold animate-in slide-in-from-top-2 duration-300">
@@ -286,9 +765,10 @@ export default function Index() {
                                     onChange={(e) =>
                                       handleAnswer(question.id, e.target.value)
                                     }
-                                    className="w-4 h-4 cursor-pointer"
+                                    disabled={!!submission}
+                                    className="w-4 h-4 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                                   />
-                                  <span className="text-sm">{option}</span>
+                                  <span className={cn("text-sm", submission && "opacity-70")}>{option}</span>
                                 </label>
                                 {answers[question.id] === option && (
                                   <div className="mt-2 flex items-center gap-2 text-green-600 text-sm font-semibold animate-in slide-in-from-top-2 duration-300">
@@ -370,10 +850,15 @@ export default function Index() {
               <Info className="w-4 h-4 text-muted-foreground" />
             </div>
             <p className="text-sm font-semibold">Étape Actuelle</p>
-            {answers["gift-choice-1"] ? (
+            {submission ? (
               <div className="flex items-center gap-2 text-green-600 font-semibold">
                 <Check className="w-5 h-5" />
-                <span>Cadeau sélectionné : {answers["gift-choice-1"]}</span>
+                <span>Soumise le {new Date(submission.submittedAt).toLocaleDateString("fr-FR")} : {answers["gift-choice-1"]} ({answers["quantity-1"]})</span>
+              </div>
+            ) : answers["gift-choice-1"] ? (
+              <div className="flex items-center gap-2 text-yellow-500 font-semibold">
+                <span className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></span>
+                <span>Cadeau sélectionné : {answers["gift-choice-1"]} - Prêt à envoyer</span>
               </div>
             ) : (
               <>
@@ -401,11 +886,24 @@ export default function Index() {
           </div>
         </div>
 
-        {/* Start Button */}
+        {/* Action Button */}
         <div className="pb-8">
-          <button className="bg-primary text-primary-foreground px-6 py-2 rounded-lg font-semibold hover:opacity-90 transition-opacity">
-            Envoyer ma demande
-          </button>
+          {submission ? (
+            <button
+              disabled
+              className="bg-muted text-muted-foreground px-6 py-2.5 rounded-lg font-semibold cursor-not-allowed border border-border flex items-center gap-2"
+            >
+              <Check className="w-4 h-4" />
+              Demande déjà envoyée
+            </button>
+          ) : (
+            <button
+              onClick={handleFormSubmit}
+              className="bg-primary text-primary-foreground px-6 py-2.5 rounded-lg font-semibold hover:opacity-90 active:scale-[0.98] transition-all shadow-md shadow-primary/20"
+            >
+              Envoyer ma demande
+            </button>
+          )}
         </div>
 
         {/* Footer */}
