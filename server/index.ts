@@ -9,6 +9,7 @@ import {
   handleGetSubmission,
   handlePostSubmission
 } from "./routes/auth";
+import { handleDiscordLogin, handleDiscordCallback } from "./routes/discord-auth";
 
 export function createServer() {
   const app = express();
@@ -32,6 +33,10 @@ export function createServer() {
   app.get("/api/auth/me", handleMe);
   app.get("/api/auth/submission", handleGetSubmission);
   app.post("/api/auth/submission", handlePostSubmission);
+
+  // Discord OAuth Routes
+  app.get("/api/auth/discord/login", handleDiscordLogin);
+  app.get("/api/auth/discord/callback", handleDiscordCallback);
 
   return app;
 }

@@ -549,8 +549,15 @@ export default function Index() {
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setAuthError("Discord OAuth non encore configuré");
+                    onClick={async () => {
+                      try {
+                        const response = await fetch("/api/auth/discord/login");
+                        const data = await response.json() as { authUrl: string };
+                        window.location.href = data.authUrl;
+                      } catch (error) {
+                        setAuthError("Erreur lors de la connexion Discord");
+                        console.error(error);
+                      }
                     }}
                     className="bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white px-8 py-3 rounded-lg font-semibold transition-all shadow-md shadow-blue-500/20"
                   >
