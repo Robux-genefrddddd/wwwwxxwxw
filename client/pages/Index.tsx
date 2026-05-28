@@ -467,39 +467,43 @@ export default function Index() {
         )}
 
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2">
-            Giveaway & Dream Form
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {user ? `${completedSections} of 3 sections completed` : "Se connecter pour commencer"}
-          </p>
-        </div>
+        {user && (
+          <div className="mb-8">
+            <h1 className="text-4xl font-bold mb-2">
+              Giveaway & Dream Form
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {completedSections} of 3 sections completed
+            </p>
+          </div>
+        )}
 
         {/* Instructions */}
-        <div className="mb-8 space-y-4">
-          <p className="text-sm">Tu peux t'inscrire une seule fois. Remplis le formulaire avec soin :</p>
-          <ul className="text-sm space-y-2 ml-4">
-            <li className="flex gap-2">
-              <span className="text-primary">•</span>
-              <span>
-                Une inscription par personne. Aucune modification possible après envoi.
-              </span>
-            </li>
-            <li className="flex gap-2">
-              <span className="text-primary">•</span>
-              <span>
-                Réponds honnêtement. Les fausses réponses entraîneront une disqualification.
-              </span>
-            </li>
-            <li className="flex gap-2">
-              <span className="text-primary">•</span>
-              <span>
-                Tous les champs obligatoires. Les formulaires incomplets seront rejetés.
-              </span>
-            </li>
-          </ul>
-        </div>
+        {user && (
+          <div className="mb-8 space-y-4">
+            <p className="text-sm">Tu peux t'inscrire une seule fois. Remplis le formulaire avec soin :</p>
+            <ul className="text-sm space-y-2 ml-4">
+              <li className="flex gap-2">
+                <span className="text-primary">•</span>
+                <span>
+                  Une inscription par personne. Aucune modification possible après envoi.
+                </span>
+              </li>
+              <li className="flex gap-2">
+                <span className="text-primary">•</span>
+                <span>
+                  Réponds honnêtement. Les fausses réponses entraîneront une disqualification.
+                </span>
+              </li>
+              <li className="flex gap-2">
+                <span className="text-primary">•</span>
+                <span>
+                  Tous les champs obligatoires. Les formulaires incomplets seront rejetés.
+                </span>
+              </li>
+            </ul>
+          </div>
+        )}
 
         {/* Dynamic Interactive Body */}
         {!user ? (
