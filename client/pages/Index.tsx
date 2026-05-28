@@ -523,14 +523,16 @@ export default function Index() {
               )}
 
               {/* Section Header mimicking Ton Cadeau etc */}
-              <div className="w-full flex items-center justify-between px-4 py-3 bg-secondary border-b border-border">
+              <div className="w-full flex items-center justify-between px-4 py-3 bg-black text-white border-b border-border">
                 <h2 className="text-base font-semibold">
-                  {authMode === "login" ? "Connexion requise pour continuer" : "Inscription requise pour continuer"}
+                  {authMode === "login" ? "Connexion requise pour continuer" : ""}
                 </h2>
                 <div className="flex gap-2">
-                  <span className="text-xs text-muted-foreground bg-background px-2.5 py-1 border border-border rounded-md">
-                    Étape Obligatoire
-                  </span>
+                  {authMode === "login" && (
+                    <span className="text-xs text-muted-foreground bg-zinc-900 px-2.5 py-1 border border-border rounded-md">
+                      Étape Obligatoire
+                    </span>
+                  )}
                 </div>
               </div>
 
