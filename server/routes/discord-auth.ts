@@ -5,7 +5,14 @@ import path from "path";
 
 const CLIENT_ID = process.env.DISCORD_CLIENT_ID || "1509582048275337217";
 const CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET || "eomJzoiLAhB25cE1q0-J5_oX8Rmczra_";
-const REDIRECT_URI = process.env.DISCORD_REDIRECT_URI || "http://localhost:8080/api/auth/discord/callback";
+
+function getRedirectUri(): string {
+  if (process.env.DISCORD_REDIRECT_URI) {
+    return process.env.DISCORD_REDIRECT_URI;
+  }
+  // Default for local development
+  return "http://localhost:8080/api/auth/discord/callback";
+}
 
 const DATA_DIR = path.join(__dirname, "../data");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
@@ -47,6 +54,7 @@ function generateToken(discordId: string): string {
 
 export const handleDiscordLogin: RequestHandler = (_req, res) => {
   const scope = "identify";
+  const REDIRECT_URI = getRedirectUri();
 
   const authUrl = new URL("https://discord.com/oauth2/authorize");
   authUrl.searchParams.append("client_id", CLIENT_ID);
@@ -63,6 +71,8 @@ export const handleDiscordCallback: RequestHandler = async (req, res) => {
   if (!code || typeof code !== "string") {
     return res.status(400).json({ error: "Missing authorization code" });
   }
+
+  const REDIRECT_URI = getRedirectUri();
 
   try {
     const tokenResponse = await fetch("https://discord.com/api/oauth2/token", {
@@ -111,11 +121,11 @@ export const handleDiscordCallback: RequestHandler = async (req, res) => {
     const token = generateToken(user.discordId);
 
     // Redirect to frontend with token and temporary flag
-    const redirectUrl = new URL("/", REDIRECT_URI);
-    redirectUrl.searchParams.append("token", token);
-    redirectUrl.searchParams.append("username", user.username);
-    redirectUrl.searchParams.append("discord", "true");
-    res.redirect(redirectUrl.toString());
+    const frontendUrl = new URL("/", process.env.FRONTEND_URL || "http://localhost:8080");
+    frontendUrl.searchParams.append("token", token);
+    frontendUrl.searchParams.append("username", user.username);
+    frontendUrl.searchParams.append("discord", "true");
+    res.redirect(frontendUrl.toString());
   } catch (error) {
     console.error("Discord OAuth error:", error);
     res.status(500).json({ error: "OAuth failed" });
