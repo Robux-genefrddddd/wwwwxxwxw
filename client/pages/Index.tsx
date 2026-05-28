@@ -552,15 +552,8 @@ export default function Index() {
                     onClick={() => {
                       setAuthError("Discord OAuth non encore configuré");
                     }}
-                    className="bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white px-8 py-4 rounded-lg font-semibold transition-all shadow-md shadow-blue-500/20 flex flex-col items-center gap-3"
+                    className="bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white px-8 py-3 rounded-lg font-semibold transition-all shadow-md shadow-blue-500/20"
                   >
-                    <img
-                      src="https://cdn3.emoji.gg/emojis/663707-discord.png"
-                      alt="Discord"
-                      width="56"
-                      height="56"
-                      className="opacity-95"
-                    />
                     Se connecter avec Discord
                   </button>
                 </div>
