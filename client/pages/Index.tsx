@@ -453,11 +453,8 @@ export default function Index() {
       <div className="max-w-4xl mx-auto px-4 py-8">
         {/* Profile Info Bar (only shown if user is logged in) */}
         {user && (
-          <div className="flex justify-between items-center bg-secondary border border-border rounded-lg px-4 py-3 mb-8 text-sm animate-in slide-in-from-top-2 duration-300">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></span>
-              <span>Connecté en tant que <strong className="text-primary font-bold">{user.username}</strong></span>
-            </div>
+          <div className="flex justify-between items-center px-4 py-3 mb-8 text-sm">
+            <span>Connecté en tant que <strong className="text-primary font-bold">{user.username}</strong></span>
             <button
               onClick={handleLogout}
               className="text-xs bg-background hover:bg-muted border border-border text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 font-semibold"
