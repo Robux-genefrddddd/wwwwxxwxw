@@ -529,14 +529,22 @@ export default function Index() {
               {/* Section Header mimicking Ton Cadeau etc */}
               <div className="w-full flex items-center justify-between px-4 py-3 bg-black text-white border-b border-border">
                 <h2 className="text-base font-semibold">
-                  {authMode === "login" ? "Connexion requise pour continuer" : ""}
+                  {authMode === "login" ? "Connexion requise pour continuer" : "Crée un compte pour continuer"}
                 </h2>
                 <div className="flex gap-2">
-                  {authMode === "login" && (
-                    <span className="text-xs text-muted-foreground bg-zinc-900 px-2.5 py-1 border border-border rounded-md">
-                      Étape Obligatoire
-                    </span>
-                  )}
+                  <span className="text-xs text-muted-foreground bg-zinc-900 px-2.5 py-1 border border-border rounded-md">
+                    Étape Obligatoire
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode(authMode === "login" ? "register" : "login");
+                      setAuthError("");
+                    }}
+                    className="text-xs font-semibold px-3 py-1 rounded-md transition-all bg-primary text-primary-foreground hover:opacity-90"
+                  >
+                    {authMode === "login" ? "S'inscrire" : "Se connecter"}
+                  </button>
                 </div>
               </div>
 
