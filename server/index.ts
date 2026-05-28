@@ -10,6 +10,14 @@ import {
   handlePostSubmission
 } from "./routes/auth";
 import { handleDiscordLogin, handleDiscordCallback } from "./routes/discord-auth";
+import {
+  handleGetConfig,
+  handleUpdateGift,
+  handleAddGift,
+  handleDeleteGift,
+  handleUpdateQuestion,
+  handleAddAdmin,
+} from "./routes/admin";
 
 export function createServer() {
   const app = express();
@@ -37,6 +45,14 @@ export function createServer() {
   // Discord OAuth Routes
   app.get("/api/auth/discord/login", handleDiscordLogin);
   app.get("/api/auth/discord/callback", handleDiscordCallback);
+
+  // Admin Routes
+  app.get("/api/admin/config", handleGetConfig);
+  app.put("/api/admin/gift/:id", handleUpdateGift);
+  app.post("/api/admin/gift", handleAddGift);
+  app.delete("/api/admin/gift/:id", handleDeleteGift);
+  app.put("/api/admin/question/:id", handleUpdateQuestion);
+  app.post("/api/admin/admin", handleAddAdmin);
 
   return app;
 }
