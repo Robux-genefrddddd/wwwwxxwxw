@@ -46,15 +46,13 @@ function generateToken(discordId: string): string {
 }
 
 export const handleDiscordLogin: RequestHandler = (_req, res) => {
-  const state = crypto.randomBytes(16).toString("hex");
   const scope = "identify";
-  
-  const authUrl = new URL("https://discord.com/api/oauth2/authorize");
+
+  const authUrl = new URL("https://discord.com/oauth2/authorize");
   authUrl.searchParams.append("client_id", CLIENT_ID);
   authUrl.searchParams.append("redirect_uri", REDIRECT_URI);
   authUrl.searchParams.append("response_type", "code");
   authUrl.searchParams.append("scope", scope);
-  authUrl.searchParams.append("state", state);
 
   res.json({ authUrl: authUrl.toString() });
 };
