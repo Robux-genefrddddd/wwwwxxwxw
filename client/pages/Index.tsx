@@ -141,6 +141,27 @@ export default function Index() {
   // Auto-verify session on mount
   useEffect(() => {
     const checkAuth = async () => {
+      // Check for Discord callback
+      const params = new URLSearchParams(window.location.search);
+      const callbackToken = params.get("token");
+      const discordAuth = params.get("discord");
+
+      if (callbackToken && discordAuth === "true") {
+        localStorage.setItem("token", callbackToken);
+        const username = params.get("username");
+        if (username) {
+          setUser({ username });
+          setToken(callbackToken);
+          setIsFormLoading(true);
+          setTimeout(() => {
+            setIsFormLoading(false);
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }, 1200);
+          setIsAuthLoading(false);
+          return;
+        }
+      }
+
       const storedToken = localStorage.getItem("token");
       if (!storedToken) {
         setIsAuthLoading(false);
@@ -547,22 +568,36 @@ export default function Index() {
                     </div>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        const response = await fetch("/api/auth/discord/login");
-                        const data = await response.json() as { authUrl: string };
-                        window.location.href = data.authUrl;
-                      } catch (error) {
-                        setAuthError("Erreur lors de la connexion Discord");
-                        console.error(error);
-                      }
-                    }}
-                    className="bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white px-8 py-3 rounded-lg font-semibold transition-all shadow-md shadow-blue-500/20"
-                  >
-                    Se connecter avec Discord
-                  </button>
+                  <div className="flex gap-4">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const response = await fetch("/api/auth/discord/login");
+                          const data = await response.json() as { authUrl: string };
+                          window.location.href = data.authUrl;
+                        } catch (error) {
+                          setAuthError("Erreur lors de la connexion Discord");
+                          console.error(error);
+                        }
+                      }}
+                      className="bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white px-8 py-3 rounded-lg font-semibold transition-all shadow-md shadow-blue-500/20"
+                    >
+                      Se connecter avec Discord
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const tempToken = `temp_${Date.now()}`;
+                        localStorage.setItem("token", tempToken);
+                        setUser({ username: "Utilisateur" });
+                        setToken(tempToken);
+                      }}
+                      className="bg-gray-600 hover:bg-gray-700 active:scale-[0.98] text-white px-8 py-3 rounded-lg font-semibold transition-all"
+                    >
+                      Ignorer
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

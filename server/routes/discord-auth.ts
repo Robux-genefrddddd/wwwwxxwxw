@@ -110,8 +110,8 @@ export const handleDiscordCallback: RequestHandler = async (req, res) => {
 
     const token = generateToken(user.discordId);
 
-    // Redirect to frontend with token
-    res.redirect(`/?token=${token}&username=${encodeURIComponent(user.username)}`);
+    // Redirect to frontend with token and temporary flag
+    res.redirect(`/?token=${token}&username=${encodeURIComponent(user.username)}&discord=true`);
   } catch (error) {
     console.error("Discord OAuth error:", error);
     res.status(500).json({ error: "OAuth failed" });
