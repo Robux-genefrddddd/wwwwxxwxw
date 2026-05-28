@@ -528,64 +528,18 @@ export default function Index() {
 
               {/* Section Header mimicking Ton Cadeau etc */}
               <div className="w-full flex items-center justify-between px-4 py-3 bg-black text-white border-b border-border">
-                <h2 className="text-base font-semibold">
-                  {authMode === "login" ? "Connexion requise pour continuer" : "Crée un compte pour continuer"}
-                </h2>
+                <h2 className="text-base font-semibold">Connexion via Discord requise</h2>
                 <div className="flex gap-2">
                   <span className="text-xs text-muted-foreground bg-zinc-900 px-2.5 py-1 border border-border rounded-md">
                     Étape Obligatoire
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode(authMode === "login" ? "register" : "login");
-                      setAuthError("");
-                    }}
-                    className="text-xs font-semibold px-3 py-1 rounded-md transition-all bg-primary text-primary-foreground hover:opacity-90"
-                  >
-                    {authMode === "login" ? "S'inscrire" : "Se connecter"}
-                  </button>
                 </div>
               </div>
 
               {/* Form Content styled exactly like the accordion inner content */}
               <div className="px-4 py-6 space-y-6">
-                
-                {/* Tab Switcher */}
-                <div className="grid grid-cols-2 p-1 bg-background rounded-lg border border-border max-w-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode("login");
-                      setAuthError("");
-                    }}
-                    className={cn(
-                      "py-1.5 text-xs font-semibold rounded-md transition-all",
-                      authMode === "login"
-                        ? "bg-primary text-primary-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    Se connecter
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode("register");
-                      setAuthError("");
-                    }}
-                    className={cn(
-                      "py-1.5 text-xs font-semibold rounded-md transition-all",
-                      authMode === "register"
-                        ? "bg-primary text-primary-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    S'inscrire
-                  </button>
-                </div>
 
-                <form onSubmit={handleAuthSubmit} className="space-y-4 max-w-lg">
+                <div className="space-y-4 max-w-lg">
                   {authError && (
                     <div className="p-3 bg-red-950/40 border border-red-500/30 rounded-lg text-red-400 text-xs font-semibold animate-in fade-in duration-200 flex items-start gap-2">
                       <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5" />
@@ -593,68 +547,23 @@ export default function Index() {
                     </div>
                   )}
 
-                  <div className="space-y-2">
-                    <label className="block text-sm font-semibold">Nom d'utilisateur *</label>
-                    <input
-                      type="text"
-                      placeholder="Saisis ton nom d'utilisateur..."
-                      value={authUsername}
-                      onChange={(e) => setAuthUsername(e.target.value)}
-                      className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="block text-sm font-semibold">Mot de passe *</label>
-                    <input
-                      type="password"
-                      placeholder="Saisis ton mot de passe..."
-                      value={authPassword}
-                      onChange={(e) => setAuthPassword(e.target.value)}
-                      className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
-                      required
-                    />
-                  </div>
-
-                  <div className="pt-2">
+                  <div className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-500/20 rounded-lg p-4">
+                    <p className="text-sm text-foreground font-medium mb-3">
+                      Connecte-toi avec ton compte Discord pour continuer.
+                    </p>
                     <button
-                      type="submit"
-                      className="bg-primary text-primary-foreground px-6 py-2 rounded-lg font-semibold hover:opacity-90 active:scale-[0.98] transition-all shadow-md shadow-primary/20"
+                      type="button"
+                      onClick={() => {
+                        setAuthError("Discord OAuth non encore configuré");
+                      }}
+                      className="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white px-6 py-3 rounded-lg font-semibold transition-all shadow-md shadow-blue-500/20 flex items-center justify-center gap-2"
                     >
-                      {authMode === "login" ? "Se connecter" : "S'inscrire"}
+                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M20.317 4.3671a19.8062 19.8062 0 00-4.885-1.515.0741.0741 0 00-.0785.0371c-.211.3671-.445.8452-.608 1.2225a18.268 18.268 0 00-5.487 0 12.64 12.64 0 00-.617-1.2225.077.077 0 00-.079-.037 19.7512 19.7512 0 00-4.885 1.515.0699.0699 0 00-.032.0277C1.533 8.93 0 12.08 0 15.1422a.0722.0722 0 00.3154.0398 19.9594 19.9594 0 006.0255-3.0624.0765.0765 0 00.027-.0867c-.4164-.6555-.8402-1.345-1.239-2.0637a.076.076 0 00-.033-.0857 13.6361 13.6361 0 01-1.822-.892.077.077 0 01-.008-.128 10.2137 10.2137 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.009c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.823.892.076.076 0 00-.034.085c.404.658.808 1.338 1.24 2.062a.076.076 0 00.026.087 19.86 19.86 0 006.027 3.062.076.076 0 00.315-.04c.5-3.578-.84-6.881-3.565-9.725a.061.061 0 00-.032-.027zM8.02 12.6823c-1.316 0-2.401-1.207-2.401-2.688 0-1.48.1077-2.688 1.085-2.688 1.316 0 2.402 1.206 2.402 2.688 0 1.481-.1077 2.688-1.086 2.688zm7.952 0c-1.316 0-2.401-1.207-2.401-2.688 0-1.48.1077-2.688 1.085-2.688 1.316 0 2.402 1.206 2.402 2.688 0 1.481-.1077 2.688-1.086 2.688z" />
+                      </svg>
+                      Se connecter avec Discord
                     </button>
                   </div>
-                </form>
-
-                <div className="border-t border-border pt-4 text-xs text-muted-foreground">
-                  {authMode === "login" ? (
-                    <p>
-                      Pas encore de compte ?{" "}
-                      <span
-                        onClick={() => {
-                          setAuthMode("register");
-                          setAuthError("");
-                        }}
-                        className="text-primary hover:underline cursor-pointer font-semibold"
-                      >
-                        S'inscrire maintenant
-                      </span>
-                    </p>
-                  ) : (
-                    <p>
-                      Déjà un compte ?{" "}
-                      <span
-                        onClick={() => {
-                          setAuthMode("login");
-                          setAuthError("");
-                        }}
-                        className="text-primary hover:underline cursor-pointer font-semibold"
-                      >
-                        Se connecter ici
-                      </span>
-                    </p>
-                  )}
                 </div>
               </div>
             </div>
