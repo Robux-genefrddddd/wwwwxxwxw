@@ -141,6 +141,27 @@ export default function Index() {
   // Auto-verify session on mount
   useEffect(() => {
     const checkAuth = async () => {
+      // Check for Discord callback
+      const params = new URLSearchParams(window.location.search);
+      const callbackToken = params.get("token");
+      const discordAuth = params.get("discord");
+
+      if (callbackToken && discordAuth === "true") {
+        localStorage.setItem("token", callbackToken);
+        const username = params.get("username");
+        if (username) {
+          setUser({ username });
+          setToken(callbackToken);
+          setIsFormLoading(true);
+          setTimeout(() => {
+            setIsFormLoading(false);
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }, 1200);
+          setIsAuthLoading(false);
+          return;
+        }
+      }
+
       const storedToken = localStorage.getItem("token");
       if (!storedToken) {
         setIsAuthLoading(false);
@@ -432,11 +453,8 @@ export default function Index() {
       <div className="max-w-4xl mx-auto px-4 py-8">
         {/* Profile Info Bar (only shown if user is logged in) */}
         {user && (
-          <div className="flex justify-between items-center bg-secondary border border-border rounded-lg px-4 py-3 mb-8 text-sm animate-in slide-in-from-top-2 duration-300">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></span>
-              <span>Connecté en tant que <strong className="text-primary font-bold">{user.username}</strong></span>
-            </div>
+          <div className="flex justify-between items-center px-4 py-3 mb-8 text-sm">
+            <span>Connecté en tant que <strong className="text-primary font-bold">{user.username}</strong></span>
             <button
               onClick={handleLogout}
               className="text-xs bg-background hover:bg-muted border border-border text-muted-foreground hover:text-foreground px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 font-semibold"
@@ -528,125 +546,41 @@ export default function Index() {
 
               {/* Section Header mimicking Ton Cadeau etc */}
               <div className="w-full flex items-center justify-between px-4 py-3 bg-black text-white border-b border-border">
-                <h2 className="text-base font-semibold">
-                  {authMode === "login" ? "Connexion requise pour continuer" : ""}
-                </h2>
+                <h2 className="text-base font-semibold">Connexion via Discord requise</h2>
                 <div className="flex gap-2">
-                  {authMode === "login" && (
-                    <span className="text-xs text-muted-foreground bg-zinc-900 px-2.5 py-1 border border-border rounded-md">
-                      Étape Obligatoire
-                    </span>
-                  )}
+                  <span className="text-xs text-muted-foreground bg-zinc-900 px-2.5 py-1 border border-border rounded-md">
+                    Étape Obligatoire
+                  </span>
                 </div>
               </div>
 
               {/* Form Content styled exactly like the accordion inner content */}
               <div className="px-4 py-6 space-y-6">
-                
-                {/* Tab Switcher */}
-                <div className="grid grid-cols-2 p-1 bg-background rounded-lg border border-border max-w-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode("login");
-                      setAuthError("");
-                    }}
-                    className={cn(
-                      "py-1.5 text-xs font-semibold rounded-md transition-all",
-                      authMode === "login"
-                        ? "bg-primary text-primary-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    Se connecter
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode("register");
-                      setAuthError("");
-                    }}
-                    className={cn(
-                      "py-1.5 text-xs font-semibold rounded-md transition-all",
-                      authMode === "register"
-                        ? "bg-primary text-primary-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    S'inscrire
-                  </button>
-                </div>
 
-                <form onSubmit={handleAuthSubmit} className="space-y-4 max-w-lg">
+                <div className="flex flex-col items-center justify-center gap-6 py-8">
                   {authError && (
-                    <div className="p-3 bg-red-950/40 border border-red-500/30 rounded-lg text-red-400 text-xs font-semibold animate-in fade-in duration-200 flex items-start gap-2">
+                    <div className="p-3 bg-red-950/40 border border-red-500/30 rounded-lg text-red-400 text-xs font-semibold animate-in fade-in duration-200 flex items-start gap-2 w-full max-w-sm">
                       <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5" />
                       <span>{authError}</span>
                     </div>
                   )}
 
-                  <div className="space-y-2">
-                    <label className="block text-sm font-semibold">Nom d'utilisateur *</label>
-                    <input
-                      type="text"
-                      placeholder="Saisis ton nom d'utilisateur..."
-                      value={authUsername}
-                      onChange={(e) => setAuthUsername(e.target.value)}
-                      className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="block text-sm font-semibold">Mot de passe *</label>
-                    <input
-                      type="password"
-                      placeholder="Saisis ton mot de passe..."
-                      value={authPassword}
-                      onChange={(e) => setAuthPassword(e.target.value)}
-                      className="w-full px-4 py-3 border border-border rounded-lg text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary transition-colors"
-                      required
-                    />
-                  </div>
-
-                  <div className="pt-2">
-                    <button
-                      type="submit"
-                      className="bg-primary text-primary-foreground px-6 py-2 rounded-lg font-semibold hover:opacity-90 active:scale-[0.98] transition-all shadow-md shadow-primary/20"
-                    >
-                      {authMode === "login" ? "Se connecter" : "S'inscrire"}
-                    </button>
-                  </div>
-                </form>
-
-                <div className="border-t border-border pt-4 text-xs text-muted-foreground">
-                  {authMode === "login" ? (
-                    <p>
-                      Pas encore de compte ?{" "}
-                      <span
-                        onClick={() => {
-                          setAuthMode("register");
-                          setAuthError("");
-                        }}
-                        className="text-primary hover:underline cursor-pointer font-semibold"
-                      >
-                        S'inscrire maintenant
-                      </span>
-                    </p>
-                  ) : (
-                    <p>
-                      Déjà un compte ?{" "}
-                      <span
-                        onClick={() => {
-                          setAuthMode("login");
-                          setAuthError("");
-                        }}
-                        className="text-primary hover:underline cursor-pointer font-semibold"
-                      >
-                        Se connecter ici
-                      </span>
-                    </p>
-                  )}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const response = await fetch("/api/auth/discord/login");
+                        const data = await response.json() as { authUrl: string };
+                        window.location.href = data.authUrl;
+                      } catch (error) {
+                        setAuthError("Erreur lors de la connexion Discord");
+                        console.error(error);
+                      }
+                    }}
+                    className="bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white px-8 py-3 rounded-lg font-semibold transition-all shadow-md shadow-blue-500/20"
+                  >
+                    Se connecter avec Discord
+                  </button>
                 </div>
               </div>
             </div>
