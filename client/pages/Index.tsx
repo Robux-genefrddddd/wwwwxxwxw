@@ -795,104 +795,108 @@ export default function Index() {
         )}
 
         {/* Summary Section */}
-        <div className="mt-12 space-y-6">
-          <div className="space-y-4">
-            <p className="text-sm font-semibold">
-              Après avoir soumis, tu verras l'annonce du giveaway sur Discord ou recevras une notification sur le site.
-              Les gagnants seront notifiés directement.
-            </p>
-            <h3 className="font-semibold mt-4">Points importants</h3>
-            <ul className="text-sm space-y-2 ml-4">
-              <li className="flex gap-2">
-                <span className="text-primary">•</span>
-                <span>
-                  Une fois soumise, tu ne pourras pas modifier ta demande. Vérifie tout avant d'envoyer.
-                </span>
-              </li>
-              <li className="flex gap-2">
-                <span className="text-primary">•</span>
-                <span>
-                  Les gagnants sont choisis au hasard parmi les participants.
-                </span>
-              </li>
-            </ul>
-          </div>
+        {user && (
+          <div className="mt-12 space-y-6">
+            <div className="space-y-4">
+              <p className="text-sm font-semibold">
+                Après avoir soumis, tu verras l'annonce du giveaway sur Discord ou recevras une notification sur le site.
+                Les gagnants seront notifiés directement.
+              </p>
+              <h3 className="font-semibold mt-4">Points importants</h3>
+              <ul className="text-sm space-y-2 ml-4">
+                <li className="flex gap-2">
+                  <span className="text-primary">•</span>
+                  <span>
+                    Une fois soumise, tu ne pourras pas modifier ta demande. Vérifie tout avant d'envoyer.
+                  </span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="text-primary">•</span>
+                  <span>
+                    Les gagnants sont choisis au hasard parmi les participants.
+                  </span>
+                </li>
+              </ul>
+            </div>
 
-          <div className="space-y-4">
-            <h3 className="font-semibold">Si tu gagnes</h3>
+            <div className="space-y-4">
+              <h3 className="font-semibold">Si tu gagnes</h3>
+              <p className="text-sm">
+                En participant, tu acceptes nos conditions. Si tu es sélectionné, tu recevras ton cadeau via Discord ou email.
+              </p>
+              <ul className="text-sm space-y-2 ml-4">
+                <li className="flex gap-2">
+                  <span className="text-primary">•</span>
+                  <span>
+                    <span className="font-semibold">Annonce :</span> L'annonce sera faite sur Discord et/ou le site.
+                  </span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="text-primary">•</span>
+                  <span>
+                    <span className="font-semibold">Réception :</span> Tu recevras ton cadeau via Discord ou email selon le type.
+                  </span>
+                </li>
+              </ul>
+            </div>
+
             <p className="text-sm">
-              En participant, tu acceptes nos conditions. Si tu es sélectionné, tu recevras ton cadeau via Discord ou email.
+              Des questions ? Consulte{" "}
+              <a href="#" className="text-primary hover:underline">
+                la FAQ
+              </a>
+              {" "}ou contacte le support.
             </p>
-            <ul className="text-sm space-y-2 ml-4">
-              <li className="flex gap-2">
-                <span className="text-primary">•</span>
-                <span>
-                  <span className="font-semibold">Annonce :</span> L'annonce sera faite sur Discord et/ou le site.
-                </span>
-              </li>
-              <li className="flex gap-2">
-                <span className="text-primary">•</span>
-                <span>
-                  <span className="font-semibold">Réception :</span> Tu recevras ton cadeau via Discord ou email selon le type.
-                </span>
-              </li>
-            </ul>
           </div>
-
-          <p className="text-sm">
-            Des questions ? Consulte{" "}
-            <a href="#" className="text-primary hover:underline">
-              la FAQ
-            </a>
-            {" "}ou contacte le support.
-          </p>
-        </div>
+        )}
 
         {/* Results Section */}
-        <div className="mt-12 space-y-6 pb-8">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-base">Statut de ta Demande</h3>
-              <Info className="w-4 h-4 text-muted-foreground" />
+        {user && (
+          <div className="mt-12 space-y-6 pb-8">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-base">Statut de ta Demande</h3>
+                <Info className="w-4 h-4 text-muted-foreground" />
+              </div>
+              <p className="text-sm font-semibold">Étape Actuelle</p>
+              {submission ? (
+                <div className="flex items-center gap-2 text-green-600 font-semibold">
+                  <Check className="w-5 h-5" />
+                  <span>Soumise le {new Date(submission.submittedAt).toLocaleDateString("fr-FR")} : {answers["gift-choice-1"]} ({answers["quantity-1"]})</span>
+                </div>
+              ) : answers["gift-choice-1"] ? (
+                <div className="flex items-center gap-2 text-yellow-500 font-semibold">
+                  <span className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></span>
+                  <span>Cadeau sélectionné : {answers["gift-choice-1"]} - Prêt à envoyer</span>
+                </div>
+              ) : (
+                <>
+                  <div className="text-sm text-muted-foreground">En attente</div>
+                  <p className="text-sm text-muted-foreground">
+                    Complète le formulaire pour continuer
+                  </p>
+                </>
+              )}
             </div>
-            <p className="text-sm font-semibold">Étape Actuelle</p>
-            {user && submission ? (
-              <div className="flex items-center gap-2 text-green-600 font-semibold">
-                <Check className="w-5 h-5" />
-                <span>Soumise le {new Date(submission.submittedAt).toLocaleDateString("fr-FR")} : {answers["gift-choice-1"]} ({answers["quantity-1"]})</span>
-              </div>
-            ) : user && answers["gift-choice-1"] ? (
-              <div className="flex items-center gap-2 text-yellow-500 font-semibold">
-                <span className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></span>
-                <span>Cadeau sélectionné : {answers["gift-choice-1"]} - Prêt à envoyer</span>
-              </div>
-            ) : (
-              <>
-                <div className="text-sm text-muted-foreground">En attente</div>
-                <p className="text-sm text-muted-foreground">
-                  {user ? "Complète le formulaire pour continuer" : "Connecte-toi pour commencer le formulaire"}
-                </p>
-              </>
-            )}
-          </div>
 
-          <div className="border-t border-border pt-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-base">Disponibilité</h3>
-              <Info className="w-4 h-4 text-muted-foreground" />
-            </div>
-            <div className="flex gap-8">
-              <div>
-                <p className="text-sm font-semibold mb-2">Régions Acceptées</p>
-                <p className="text-sm text-muted-foreground">Monde entier</p>
+            <div className="border-t border-border pt-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-base">Disponibilité</h3>
+                <Info className="w-4 h-4 text-muted-foreground" />
               </div>
-              <div>
-                <p className="text-sm font-semibold mb-2">Restrictions</p>
-                <p className="text-sm text-muted-foreground">Aucune</p>
+              <div className="flex gap-8">
+                <div>
+                  <p className="text-sm font-semibold mb-2">Régions Acceptées</p>
+                  <p className="text-sm text-muted-foreground">Monde entier</p>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold mb-2">Restrictions</p>
+                  <p className="text-sm text-muted-foreground">Aucune</p>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Action Button */}
         {user && (
@@ -917,26 +921,28 @@ export default function Index() {
         )}
 
         {/* Footer */}
-        <footer className="text-xs text-muted-foreground mt-12 pt-6 border-t border-border space-y-2">
-          <p>©2026 Dream Giveaway. Tous droits réservés.</p>
-          <div className="flex gap-4">
-            <a href="#" className="hover:text-foreground">
-              Conditions d'utilisation
-            </a>
-            <a href="#" className="hover:text-foreground">
-              Confidentialité
-            </a>
-            <a href="#" className="hover:text-foreground">
-              Accessibilité
-            </a>
-            <a href="#" className="hover:text-foreground">
-              Support
-            </a>
-            <a href="#" className="hover:text-foreground">
-              Paramètres de confidentialité
-            </a>
-          </div>
-        </footer>
+        {user && (
+          <footer className="text-xs text-muted-foreground mt-12 pt-6 border-t border-border space-y-2">
+            <p>©2026 Dream Giveaway. Tous droits réservés.</p>
+            <div className="flex gap-4">
+              <a href="#" className="hover:text-foreground">
+                Conditions d'utilisation
+              </a>
+              <a href="#" className="hover:text-foreground">
+                Confidentialité
+              </a>
+              <a href="#" className="hover:text-foreground">
+                Accessibilité
+              </a>
+              <a href="#" className="hover:text-foreground">
+                Support
+              </a>
+              <a href="#" className="hover:text-foreground">
+                Paramètres de confidentialité
+              </a>
+            </div>
+          </footer>
+        )}
       </div>
     </div>
   );
